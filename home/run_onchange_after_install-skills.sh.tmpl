@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Reconcile installed Claude Code skills with ~/.agents/.skill-lock.json.
 #
-# 1. Remove any locally-installed skill whose name is NOT a key in the lockfile.
+# 1. Warn about any locally-installed skill whose name is NOT a key in the
+#    lockfile — never auto-remove. Skills can be hand-placed or plugin-managed
+#    outside this lockfile entirely; deleting them unattended during
+#    `chezmoi apply` has destroyed real work before. Removal is a deliberate,
+#    separate action: `npx skills@latest remove -g <name>`.
 # 2. Re-install each skill in the lockfile from its recorded source, targeting
 #    that specific skill name (not --all) so we don't pull in extras.
 #
@@ -53,13 +57,11 @@ installed=$(npx --yes skills@latest list -g --json 2>/dev/null \
   | jq -r --arg agents "$HOME/.agents/skills/" '.[] | select(.path | startswith($agents)) | .path | split("/") | last' \
   | sort -u || true)
 
-to_remove=$(comm -13 <(echo "$desired") <(echo "$installed") | sed '/^$/d')
-if [ -n "$to_remove" ]; then
-  echo "==> removing skills no longer in lockfile:"
-  echo "$to_remove" | sed 's/^/    /'
-  # Pass each name as a separate arg; xargs handles names with spaces (none expected
-  # for kebab-case ids, but defensive).
-  echo "$to_remove" | xargs npx --yes skills@latest remove -g -y 2>&1 | tail -3
+untracked=$(comm -13 <(echo "$desired") <(echo "$installed") | sed '/^$/d')
+if [ -n "$untracked" ]; then
+  echo "==> untracked skills present (not in lockfile, left alone):"
+  echo "$untracked" | sed 's/^/    /'
+  echo "    to remove one on purpose: npx skills@latest remove -g <name>"
 fi
 
 # Build per-source "-s name -s name ..." args so we install exactly the skills
