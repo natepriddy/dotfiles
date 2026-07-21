@@ -80,6 +80,27 @@ killport() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Git worktree helpers (Claude worktree convention: .claude/worktrees/)
+# ─────────────────────────────────────────────────────────────────────────────
+alias gwl='git worktree list'
+
+gwa() {
+  local branch="$1"
+  local base="${2:-HEAD}"
+  local dir=".claude/worktrees/$branch"
+  git worktree add -b "$branch" "$dir" "$base" && cd "$dir"
+}
+
+alias gwr='git worktree remove'
+alias gwp='git worktree prune'
+
+gwc() {
+  local target
+  target=$(git worktree list | fzf | awk '{print $1}')
+  [ -n "$target" ] && cd "$target"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Shared aliases
 # ─────────────────────────────────────────────────────────────────────────────
 {{ template "common-aliases" . }}
