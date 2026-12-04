@@ -79,6 +79,9 @@ killport() {
   echo "$pids" | xargs -r kill -9 2>/dev/null || true
 }
 
+# omarchy laptop: mosh + attach/create tmux session (default "main")
+om() { mosh omarchy -- tmux new -A -s "${1:-main}"; }
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Git worktree helpers (Claude worktree convention: .claude/worktrees/)
 # ─────────────────────────────────────────────────────────────────────────────
